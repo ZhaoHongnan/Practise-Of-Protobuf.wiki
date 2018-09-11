@@ -1,3 +1,5 @@
+
+***
 ## 一、介绍
 Google Protocol Buffers(简称 Protobuf)是Google开发的混合语言数据标准，用于数据存储、数据序列化和RPC系统通讯协议，是与语言无关的可拓展的数据格式。是一种实现可序列化结构数据的可拓展高效的自动化机制，类似于xml，但是比起xml更轻量级，更快速，更简单。可以一次定义需要的结构数据，使用特定的代码生成器利用多种语言从不同的数据流中读写定义的结构数据。
 ## 二、Protobuf使用
@@ -19,3 +21,4 @@ optional PhoneType type = 2 [default = HOME];
 repeated PhoneNumber phone = 4;
 }
 
+``
