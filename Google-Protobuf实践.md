@@ -3,9 +3,9 @@ Google Protocol Buffers(简称 Protobuf)是Google开发的混合语言数据标�
 ## 二、Protobuf使用
 ### 定义message
 * 在.proto文件中定义message类型(message type)，序列化结构数据。每个Protobuf message类型都是一个逻辑数据记录，包含一系列的名称和值的对 (name-value pairs)。例如定义一个表示人的结构数据如下：
-message Person {
-required string name = 1;
-required int32 id = 2;
+   message Person {
+      required string name = 1;
+      required int32 id = 2;
 optional string email = 3;
 enum PhoneType{
 MOBILE = 0;
