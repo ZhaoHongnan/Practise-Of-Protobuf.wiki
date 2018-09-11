@@ -20,3 +20,4 @@ _optional PhoneType type = 2 [default = HOME];_
 _}_
 _repeated PhoneNumber phone = 4;_
 _}_
+* message定义中的每个field都有一个唯一数字标签（unique numbered tag），这些数字标签用于在二进制消息格式中标识field，换而言之在消息传递中传递的不是field的字段名字而是数字标签，因此一旦message定义使用后就不应该轻易修改，如果修改需要同时更新client端和server端。
