@@ -60,10 +60,43 @@ message EsMsg {
     optional int64 id = 1 [(index_option).index_name = "id"];
     optional bool deleted = 2 [(index_option).index_name = "deleted", (index_option).index_default = "false", default = false];
     optional int64 uploader_id = 3 [(index_option).index_name = "uploader_id"];
-}
+}   
 定义MessageOptions记录访问ES的索引(index)和类型(type);FieldOptions是通过message定义的多个option，包括字段名字和字段默认值。字段名字要与HbaseMsg字段定义的名字一致,系统是利用名字一一映射。
-
-
-
+* 初始阶段要对ES的.proto文件进行解析，确定都有哪些字段需要写入ES中以及写入哪个ES中。利用ProtoBuf自带的函数就可以完成，下面是解析的代 码示例片段：
+protected static Set<String> fieldSet = Sets.newHashSet();
+protected static String index;
+protected static String type;
+protected static Map<String, Object> docMap;
+static {
+// 获取索引全部字段
+List<Descriptors.Descriptor> list = MyProtoFile.getDescriptor().getMessageTypes();
+docMap = Maps.newLinkedHashMap();
+for (Descriptors.Descriptor descriptor : list) {
+    for (Descriptors.FieldDescriptor field : descriptor.getFields()) {
+        IndexOptions indexOption = field.getOptions().getExtension(MyProtoFile.indexOption);
+        fieldSet.add(indexOption.getIndexName());
+        if (!indexOption.getIndexDefault().isEmpty()){
+           docMap.put(indexOption.getIndexName(), field.getDefaultValue());
+        }
+    }
+}
+DescriptorProtos.MessageOptions messageOptions = MyProtoFile.EsMsg.getDescriptor().getOptions();
+index = messageOptions.getExtension(MyProtoFile.esIndexOption);
+type = messageOptions.getExtension(MyProtoFile.esTypeOption);
+}   
+static代码块进行初始化，两重循环中fieldSet存放ES需要存储的字段名字，if条件语句判断字段是否存在默认值，如果有默认值就放在docMap中备用。最后三行提取的ES的索引和类型，之后访问ES会使用到。 
+* 每次根据HBase同步需要字段赋值到ES的数据结构中，其他字段忽略。解析HBase字段名称与ES需要的字段名称比较，如果相同则匹配成功。代码示例如下所示：
+Map<Descriptors.FieldDescriptor, Object> fieldMap = message.getAllFields();
+for (Map.Entry<Descriptors.FieldDescriptor, Object> map : fieldMap.entrySet()) {
+    if (esFieldSet.contains(map.getKey().getName())) {
+      Object val = map.getValue();
+      docMap.put(map.getKey().getName(), val);
+    }
+}    
+for循环依次遍历每一个HBase存储的字段，如果是需要写入ES中的字段，放入docMap中，最终docMap中保存着所有ES需要写入的信息，再根据索引和 类型写入ES即可。
+### 总结 
+* Protobuf帮助我们简单的实现NoSql类型数据库字段增加时，仅仅在.proto文件中添加将要写入的字段即可，不需要修改代码。这在业务开发实践中是极有吸引力的，随着业务不断拓展，必然会有新的字段需要添加，这时在不同类型数据库中数据的转换自动完成，极大的减少了系统开发和维护成本。
+* 本质上利用写入数据库的数据结构带有的字段名字等信息进行判断匹配，Protobuf为这种实现提供了便利，其本身已经封装了大量的函数方法供使用。同样地，如果一个系统中没有使用Protobuf作为数据格式，可以通过开发辅助工具类在访问数据库数据结构时增加必要的额外信息（例如字段名字等）实现自动匹配。
+* 总体而言，Protobuf的引入简化了代码的开发量，程序具有更好的可拓展性。
 
 
