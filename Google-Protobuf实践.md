@@ -25,6 +25,17 @@ _}_
 * 枚举类型定义如上文中的PhoneType定义，枚举field值是一组预先定义的值中的一个，与Java中的枚举一样。Proto3在枚举定义时必须匹配0作为其第一个元素（PhoneType中MOBILE = 0;）,这是因为proto2中第一个枚举是默认值，在proto3中为了兼容；另外有0值，我们可以使用0作为数字默认值。
 * 使用其他message类型作为field类型，上文PhoneNumber就是自定义类型同时也是内部类型（在message内部定义的message），自定义PhoneNumber表示用户的电话号码。
 * importing定义是引入依赖的其他proto定义文件，可以使得message定义中应用到其他proto定义的类型。
-## 三、Protobuf用于不同数据库之间的自动数据匹配
+## 三、Protobuf Java中用于不同数据库之间的自动数据匹配
+### 概述
+笔者长期从事底层数据业务开发，涉及使用许多不同的数据库存储数据。在数据库选择上主要依据就是业务需要，例如，数据访问频繁且要求访问速度延迟小可以选择Redis，数据量大且数据字段稀疏选择HBase，大量数据查询创建索引可以用ElasticSearch等等。在实际项目开发中，可能多种数据需求融合在一起使用，同一份数据会存放在两种类型以上的数据库中。两种类型数据同步，数据结构不同，需要额外操作将一种数据库数据结构转换为另外一种数据库数据结构。手动编写代码解析两种数据库的数据结构，硬编码对应类型的转化相当费事，不易拓展，当有新的字段添加到数据结构中需要修改代码。使用Protobuf实现不同类型数据库数据结构的自动匹配。
+### Protobuf中定义Options 
+* 在.proto 文件中每个单独的声明都可以被多个options标注。Options不会改变声明的全部含义，但是可能在特定上下文中影响到声明的操作方式。在options中包括文件层(file-level)、消息层(message-level)和字段层(field- level)三种类型的options。
+* 消息层(message-level)option定义需要继承MessageOptions，使用时option名字放在括号中表示其是拓展(extension)。
+* 字段层(field-level)option定义与信息层类似，不过需要继承FieldOptions。
+### 利用Protobuf Options携带数据库字段名称
+* 自动匹配过程其实就是代码识别数据库信息和数据库数据字段组成新类型数据库数据结构。消息层(message-level)标示数据库信息，包括数据表等。字段层(field-level)标示数据库存储中每个字段，包括字段名，默认值等。
+* 以Hbase和ES之间转化为例。ES写入新的数据需要type，index和相应的字段键值对map，利用message option携带type，index，在转化代码中解析出来；field option携带ES field的字段名，解析获取键值队放入map中。这样写入ES的条件就都已经具备，使用Java API写入即可。
+### 具体实现伪代码
+* 
 
 
