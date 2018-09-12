@@ -22,7 +22,7 @@ _}_
 * message定义中的每个field都有一个唯一数字标签（unique numbered tag），这些数字标签用于在二进制消息格式中标识field，换而言之在消息传递中传递的不是field的字段名字而是数字标签，因此一旦message定义使用后就不应该轻易修改，如果修改需要同时更新client端和server端。数字标签1到15编码仅占1byte，16到2047占2bytes。所以在开发中应该分配1到15给经常使用的field，另外可以保留这些标签给未来可能增加的经常使用的field也是一种推荐的做法。用户使用数字标签范围是1到536870911，但数字标签19000到19999是保留空间，用户不可以定义使用，并且message定义中数据标签不可以重复。
 * message定义中field定义需要指定限定符，可选(optional)、需要(required)和重复(repeated)三种限定符。可选(optional)表示字段可以传入值也可以不传；需要(required)必须传入值;重复(repeated)传入多个值，相当于Java语言中的列表(list)。
 * message定义中field类型包括数字类型(整型和浮点型)、布尔型、字符串类型、字节类型和自定义类型等。每种类型都有自己的默认值，string默认值是空字符，bool是false，数字类型是0等，这样就会引起另外的一个问题，当字段没有被设置值的时候会有一个默认值，而字段的值是具有意义的，也就是意味着在程序中我们必须接受每个值都有一个默认的行为。例如一个字段是长整形用户的id，假如在程序实现中不是每一位用户都必须有这个用户id，我们希望得到的结果是如果有用户id则设置，如果没有用户id则不设置，而不是没有用户id的情况下把id都设置为0。Protobuf在现实过程中考虑到了这一点，如果field被设置为默认值，那么这个默认值将不会被序列化传输。在Java中通过has方法可以判断field是否被赋值。
-* 枚举类型定义如上文中的PhoneType定义，枚举field值是一组预先定义的值中的一个，与Java中的枚举一样。Proto3在枚举定义时必须匹配0作为其第一个元素（PhoneType中MOBILE = 0;）,这是因为proto2中第一个枚举是默认值，在proto3中为了兼容；另外有0值，我们可以使用0作为数字默认值。
+* 枚举类型定义如上文中的PhoneType定义，枚举field值是一组预先定义的值中的一个，与Java中的枚举一样。
 * 使用其他message类型作为field类型，上文PhoneNumber就是自定义类型同时也是内部类型（在message内部定义的message），自定义PhoneNumber表示用户的电话号码。
 * importing定义是引入依赖的其他proto定义文件，可以使得message定义中应用到其他proto定义的类型。
 ## 三、Protobuf Java中用于不同数据库之间的自动数据匹配
@@ -36,6 +36,14 @@ _}_
 * 自动匹配过程其实就是代码识别数据库信息和数据库数据字段组成新类型数据库数据结构。消息层(message-level)标示数据库信息，包括数据表等。字段层(field-level)标示数据库存储中每个字段，包括字段名，默认值等。
 * 以Hbase和ES之间转化为例。ES写入新的数据需要type，index和相应的字段键值对map，利用message option携带type，index，在转化代码中解析出来；field option携带ES field的字段名，解析获取键值队放入map中。这样写入ES的条件就都已经具备，使用Java API写入即可。
 ### 具体实现伪代码
-* 
+* 为了论述清晰，简化模型。假设Hbase存储音频记录具有五个字段分别是音频ID、逻辑删除字端、创建时间、最后更新时间和上传者ID。.proto文件定义如下：message HbaseMsg {
+    optional int64 id = 1;
+    optional bool deleted = 2;
+    optional int64 last_update_time = 3;
+    optional int64 create_time = 4;
+    optional int64 uploader_id = 5;
+}
+
+
 
 
