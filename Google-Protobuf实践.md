@@ -36,13 +36,33 @@ _}_
 * 自动匹配过程其实就是代码识别数据库信息和数据库数据字段组成新类型数据库数据结构。消息层(message-level)标示数据库信息，包括数据表等。字段层(field-level)标示数据库存储中每个字段，包括字段名，默认值等。
 * 以Hbase和ES之间转化为例。ES写入新的数据需要type，index和相应的字段键值对map，利用message option携带type，index，在转化代码中解析出来；field option携带ES field的字段名，解析获取键值队放入map中。这样写入ES的条件就都已经具备，使用Java API写入即可。
 ### 具体实现伪代码
-* 为了论述清晰，简化模型。假设Hbase存储音频记录具有五个字段分别是音频ID、逻辑删除字端、创建时间、最后更新时间和上传者ID。.proto文件定义如下：message HbaseMsg {
+* 为了论述清晰，简化模型。假设Hbase存储音频记录具有五个字段分别是音频ID、逻辑删除字端、创建时间、最后更新时间和上传者ID。.proto文件定义如下，为了简单这里没有定义Options，在实际使用中需要Options 定义列的信息。message HbaseMsg {
     optional int64 id = 1;
     optional bool deleted = 2;
     optional int64 last_update_time = 3;
     optional int64 create_time = 4;
     optional int64 uploader_id = 5;
 }
+* 音频记录需要检索的字段是素材ID、逻辑删除字段和上传者ID。这三个字段会被存入到ES。此时ES数据结构定义的.proto文件如下：message IndexOptions {
+    optional string index_name = 1;
+    optional string index_default = 2;
+}
+extend google.protobuf.MessageOptions {
+    optional string es_index_option = 51234;
+    optional string es_type_option = 51235;
+}
+extend google.protobuf.FieldOptions {
+    optional IndexOptions index_option = 50033;
+}
+message EsMsg {
+    option (es_index_option) = "es_index";
+    option (es_type_option) = "es_type";
+    optional int64 id = 1 [(index_option).index_name = "id"];
+    optional bool deleted = 2 [(index_option).index_name = "deleted", (index_option).index_default = "false", default = false];
+    optional int64 uploader_id = 3 [(index_option).index_name = "uploader_id"];
+}
+定义MessageOptions记录访问ES的索引(index)和类型(type);FieldOptions是通过message定义的多个option，包括字段名字和字段默认值。字段名字要与HbaseMsg字段定义的名字一致,系统是利用名字一一映射。
+
 
 
 
